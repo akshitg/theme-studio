@@ -15,6 +15,15 @@ on:
         description: "Optional custom Bundle ID (e.g. com.yourname.themestudio)"
         required: false
         default: "com.themestudio.app"
+      runner:
+        description: "macOS runner pool to use"
+        required: false
+        default: "macos-15"
+        type: choice
+        options:
+          - macos-15
+          - macos-15-intel
+          - macos-latest
   push:
     branches: [main]
     paths:
@@ -23,7 +32,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-latest
+    runs-on: ${{ github.event.inputs.runner || 'macos-15' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
