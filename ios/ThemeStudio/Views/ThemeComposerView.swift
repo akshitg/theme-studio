@@ -160,8 +160,9 @@ struct ThemeComposerView: View {
             // 1. Lock Screen
             slotCard(title: "Lock Screen Wallpaper", icon: "lock.iphone", mode: $lockMode) {
                 if lockMode == .upload {
+                    let hasLock = lockImage != nil
                     PhotosPicker(selection: $lockPickerItem, matching: .images) {
-                        Label(lockImage == nil ? "Choose Photo from Library" : "Change Uploaded Photo", systemImage: "photo.on.rectangle")
+                        Label(hasLock ? "Change Uploaded Photo" : "Choose Photo from Library", systemImage: "photo.on.rectangle")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
@@ -182,8 +183,9 @@ struct ThemeComposerView: View {
             // 2. Home Screen
             slotCard(title: "Home Screen Wallpaper", icon: "apps.iphone", mode: $homeMode) {
                 if homeMode == .upload {
+                    let hasHome = homeImage != nil
                     PhotosPicker(selection: $homePickerItem, matching: .images) {
-                        Label(homeImage == nil ? "Choose Home Photo" : "Change Home Photo", systemImage: "photo")
+                        Label(hasHome ? "Change Home Photo" : "Choose Home Photo", systemImage: "photo")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)
@@ -197,8 +199,9 @@ struct ThemeComposerView: View {
             // 3. Icon Pack
             slotCard(title: "Icon Pack (16 Core Apps)", icon: "square.grid.3x3.fill", mode: $iconMode) {
                 if iconMode == .upload {
+                    let hasTexture = iconTextureImage != nil
                     PhotosPicker(selection: $iconPickerItem, matching: .images) {
-                        Label(iconTextureImage == nil ? "Upload Icon Background Texture" : "Change Texture", systemImage: "paintbrush.pointed")
+                        Label(hasTexture ? "Change Texture" : "Upload Icon Background Texture", systemImage: "paintbrush.pointed")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.bordered)

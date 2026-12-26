@@ -1,5 +1,6 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import SwiftUI
 import UIKit
 
 /// On-device CoreImage processor for offline upload-only wallpapers, Home Screen blur pairing,
