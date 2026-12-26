@@ -1,0 +1,18 @@
+{
+  "name": "Theme Studio",
+  "short_name": "Theme Studio",
+  "description": "AI & Personal Upload iOS Theme Builder — Wallpapers, 16-App Icon Packs & iOS 26 Ringtones",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0E17",
+  "theme_color": "#0B0E17",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

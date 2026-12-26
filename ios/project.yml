@@ -1,0 +1,67 @@
+name: ThemeStudio
+options:
+  bundleIdPrefix: com.themestudio
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1"
+
+targets:
+  ThemeStudio:
+    type: application
+    platform: iOS
+    sources:
+      - path: ThemeStudio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.themestudio.app
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Save your custom Lock Screen and Home Screen wallpapers to Photos."
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Import your own photos and videos to build personal themes and ringtones."
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: true
+    entitlements:
+      path: ThemeStudio/ThemeStudio.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.themestudio.shared
+    dependencies:
+      - target: ThemeStudioWidgets
+      - target: ThemeStudioShareExtension
+
+  ThemeStudioWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ThemeStudioWidgets
+      - path: ThemeStudio/Models/ThemeManifest.swift
+      - path: ThemeStudio/MediaEngine/LocalThemeStore.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.themestudio.app.widgets
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: ThemeStudioWidgets/ThemeStudioWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.themestudio.shared
+
+  ThemeStudioShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ThemeStudioShareExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.themestudio.app.share
+        INFOPLIST_KEY_NSExtension_NSExtensionPointIdentifier: com.apple.share-services
+        INFOPLIST_KEY_NSExtension_NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+    entitlements:
+      path: ThemeStudioShareExtension/ThemeStudioShareExtension.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.themestudio.shared

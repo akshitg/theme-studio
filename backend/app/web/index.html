@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Theme Studio" />
+  <meta name="theme-color" content="#0B0E17" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <title>Theme Studio — iOS Theme Builder</title>
+  <style>
+    :root {
+      --bg: #0b0e17;
+      --card: #151a28;
+      --card-2: #1c2336;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f97316;
+      --accent-2: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      font-size: 15px; line-height: 1.45;
+    }
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    }
+    .container { max-width: 540px; margin: 0 auto; padding: 14px 16px 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    h1 { font-size: 22px; margin: 0; letter-spacing: -0.02em; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--card-2); border: 1px solid var(--border);
+      color: var(--text); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 18px; padding: 14px; margin-bottom: 12px;
+    }
+    .card-title {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; font-weight: 600; font-size: 14px; margin-bottom: 8px;
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    textarea, input[type="text"], input[type="password"], select {
+      width: 100%; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font: inherit; font-size: 14px;
+    }
+    select.compact { width: auto; padding: 5px 10px; font-size: 12px; border-radius: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; border: none; border-radius: 14px; padding: 13px 16px;
+      font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-indigo { background: #4f46e5; color: #fff; }
+    .btn-sm { padding: 9px 12px; font-size: 13px; border-radius: 11px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row > * { flex: 1; }
+    .hidden { display: none !important; }
+    .file-input {
+      display: block; width: 100%; font-size: 12px; color: var(--muted);
+      background: var(--card-2); padding: 8px; border-radius: 10px; border: 1px dashed var(--border);
+    }
+    .notice {
+      background: rgba(249, 115, 22, 0.12); border: 1px solid rgba(249, 115, 22, 0.35);
+      border-radius: 14px; padding: 10px 12px; font-size: 12px; color: #fed7aa; margin-bottom: 12px;
+    }
+    /* Phone Preview Frame */
+    .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .phone {
+      position: relative; width: 256px; height: 520px;
+      border-radius: 40px; border: 5px solid #2b344a; overflow: hidden;
+      background: #000; box-shadow: 0 18px 40px rgba(0,0,0,0.55);
+    }
+    .phone img.wallpaper { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .island {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      width: 82px; height: 22px; background: #000; border-radius: 999px; z-index: 4;
+    }
+    .lock-ui, .home-ui {
+      position: absolute; inset: 0; z-index: 3; padding: 44px 14px 18px;
+      display: flex; flex-direction: column;
+    }
+    .lock-ui { align-items: center; pointer-events: none; }
+    .clock-time { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
+    .widget-box {
+      border-radius: 18px; padding: 12px; margin-bottom: 12px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+    .icon-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    }
+    .icon-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .icon-item img { width: 46px; height: 46px; border-radius: 11px; object-fit: cover; }
+    .icon-item span {
+      font-size: 9px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+      max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .seg {
+      display: inline-flex; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 3px; gap: 3px;
+    }
+    .seg button {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .seg button.active { background: var(--accent); color: #fff; }
+    .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .swatch {
+      background: var(--card-2); border-radius: 12px; padding: 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px;
+    }
+    .swatch-dot { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--border); }
+    /* Bottom Tab Bar */
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(15, 20, 32, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+      display: flex; justify-content: space-around; max-width: 100%;
+    }
+    .tab-btn {
+      background: none; border: none; color: var(--muted); font: inherit;
+      font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--accent); }
+    .tab-icon { font-size: 18px; line-height: 1; }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(74px + env(safe-area-inset-bottom)); z-index: 40;
+      background: rgba(30, 41, 59, 0.96); border: 1px solid var(--border);
+      color: #fff; padding: 9px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    }
+    audio { width: 100%; height: 38px; border-radius: 10px; }
+    .slider-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-top: 6px; }
+    .slider-row input { flex: 1; accent-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Theme Studio</h1>
+        <div class="muted" id="aiModeLabel">Connecting…</div>
+      </div>
+      <button type="button" class="pill" id="quotaPill">
+        <span class="dot" id="quotaDot"></span>
+        <span id="quotaText">Loading…</span>
+      </button>
+    </header>
+
+    <!-- TAB 1: CREATE -->
+    <main id="page-create">
+      <div class="card">
+        <div class="card-title">
+          <span>Describe Your Theme</span>
+          <span class="muted">Optional if uploading</span>
+        </div>
+        <textarea id="promptInput" rows="2" placeholder="e.g. Rainy 1980s Tokyo jazz cafe, warm amber neon…"></textarea>
+        <div class="chips">
+          <button type="button" class="chip" data-prompt="Rainy 1980s Tokyo jazz cafe, warm amber neon">Tokyo Jazz</button>
+          <button type="button" class="chip" data-prompt="Studio Ghibli misty emerald forest after rain">Misty Forest</button>
+          <button type="button" class="chip" data-prompt="Minimalist Dune golden desert dusk">Desert Dusk</button>
+          <button type="button" class="chip" data-prompt="Soft pastel sakura cream linen minimal">Sakura Cream</button>
+        </div>
+      </div>
+
+      <!-- Slot 1: Lock Screen -->
+      <div class="card">
+        <div class="card-title">
+          <span>1. Lock Screen Wallpaper</span>
+          <select id="lockMode" class="compact">
+            <option value="ai">AI Generate</option>
+            <option value="upload">My Photo</option>
+          </select>
+        </div>
+        <div id="lockUploadBox" class="hidden">
+          <input id="lockFile" type="file" accept="image/*" class="file-input" />
+        </div>
+        <div id="lockAiHint" class="muted">Gemini designs a portrait wallpaper with clean clock contrast.</div>
+      </div>
+
+      <!-- Slot 2: Home Screen -->
+      <div class="card">
+        <div class="card-title">
+          <span>2. Home Screen Wallpaper</span>
+          <select id="homeMode" class="compact">
+            <option value="ai">Auto-Pair / AI</option>
+            <option value="upload">My Photo</option>
+          </select>
+        </div>
+        <div id="homeUploadBox" class="hidden">
+          <input id="homeFile" type="file" accept="image/*" class="file-input" />
+        </div>
+        <div id="homeAiHint" class="muted">Derived calm backdrop from your Lock Screen or AI-matched for icon clarity.</div>
+      </div>
+
+      <!-- Slot 3: Icon Pack -->
+      <div class="card">
+        <div class="card-title">
+          <span>3. Icon Pack (16 iOS Apps)</span>
+          <select id="iconMode" class="compact">
+            <option value="ai">AI Palette</option>
+            <option value="upload">My Texture</option>
+          </select>
+        </div>
+        <div id="iconUploadBox" class="hidden">
+          <input id="iconFile" type="file" accept="image/*" class="file-input" />
+        </div>
+        <div id="iconAiHint" class="muted">Cohesive 16-app icon pack installed via one-tap .mobileconfig profile.</div>
+      </div>
+
+      <!-- Slot 4: Ringtone -->
+      <div class="card">
+        <div class="card-title">
+          <span>4. Ringtone &amp; Alert (≤ 29.5s)</span>
+          <select id="audioMode" class="compact">
+            <option value="ai">AI Lyria / Synth</option>
+            <option value="upload">My Audio / Video</option>
+          </select>
+        </div>
+        <div id="audioUploadBox" class="hidden">
+          <input id="audioFile" type="file" accept="audio/*,video/*" class="file-input" />
+          <div class="slider-row">
+            <span>Start</span>
+            <input id="trimStart" type="range" min="0" max="60" step="0.5" value="0" />
+            <span id="trimStartVal">0.0s</span>
+          </div>
+          <div class="slider-row">
+            <span>Length</span>
+            <input id="trimDur" type="range" min="2" max="29.5" step="0.5" value="25" />
+            <span id="trimDurVal">25.0s</span>
+          </div>
+        </div>
+        <div id="audioAiHint" class="muted">Generates an original stereo .m4a ringtone ready for iOS 26 Share → Use as Ringtone.</div>
+      </div>
+
+      <div id="uploadPrivacyNotice" class="notice hidden">
+        Personal use only: themes using your uploaded photos or audio are marked private (`is_shareable = false`). Only upload media you have rights to use.
+      </div>
+
+      <button id="createBtn" type="button" class="btn btn-primary">Generate Theme</button>
+    </main>
+
+    <!-- TAB 2: PREVIEW & INSTALL -->
+    <main id="page-preview" class="hidden">
+      <div id="noThemeState" class="card" style="text-align:center; padding: 32px 16px;">
+        <div style="font-size: 32px; margin-bottom: 8px;">✨</div>
+        <div style="font-weight: 600; margin-bottom: 6px;">No Theme Generated Yet</div>
+        <div class="muted">Create a theme from the Create tab to preview and install it on your iPhone.</div>
+      </div>
+
+      <div id="themeResultArea" class="hidden">
+        <div class="card phone-wrap">
+          <div class="seg">
+            <button type="button" id="segLock" class="active">Lock Screen</button>
+            <button type="button" id="segHome">Home Screen</button>
+          </div>
+
+          <div class="phone">
+            <div class="island"></div>
+            <img id="previewWallpaper" class="wallpaper" alt="Wallpaper preview" />
+
+            <div id="previewLockOverlay" class="lock-ui">
+              <div style="font-size: 13px; font-weight: 500; opacity: 0.9;">Saturday, December 26</div>
+              <div class="clock-time">9:41</div>
+            </div>
+
+            <div id="previewHomeOverlay" class="home-ui hidden">
+              <div id="previewWidget" class="widget-box">
+                <div id="previewWidgetTitle" style="font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">THEME</div>
+                <div style="font-size: 22px; font-weight: 700; margin-top: 2px;">9:41 AM</div>
+              </div>
+              <div id="previewIconsGrid" class="icon-grid"></div>
+            </div>
+          </div>
+
+          <div style="text-align:center;">
+            <div id="previewTitle" style="font-weight: 700; font-size: 16px;"></div>
+            <div id="previewMeta" class="muted"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Color Palette</span></div>
+          <div id="paletteSwatches" class="swatches"></div>
+        </div>
+
+        <!-- Install on iPhone Actions -->
+        <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="card-title"><span>Install on Your iPhone</span></div>
+
+          <div class="row">
+            <button type="button" id="saveLockBtn" class="btn btn-primary btn-sm">Save Lock Wallpaper</button>
+            <button type="button" id="saveHomeBtn" class="btn btn-secondary btn-sm">Save Home Wallpaper</button>
+          </div>
+
+          <a id="installProfileLink" href="#" class="btn btn-indigo btn-sm">
+            Install 16 Custom Icons (.mobileconfig)
+          </a>
+          <div class="muted">Safari downloads the profile → open Settings → General → VPN &amp; Device Management to install all 16 icons in one tap.</div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 10px;">
+            <div class="card-title">
+              <span>Ringtone (≤ 29.5s .m4a)</span>
+              <span id="ringtoneDurLabel" class="muted"></span>
+            </div>
+            <audio id="ringtoneAudio" controls playsinline></audio>
+            <div class="row" style="margin-top: 8px;">
+              <button type="button" id="shareRingtoneBtn" class="btn btn-primary btn-sm">Use as Ringtone (iOS 26)</button>
+              <button type="button" id="regenRingtoneBtn" class="btn btn-secondary btn-sm">Regenerate Tone</button>
+            </div>
+            <div class="muted" style="margin-top: 6px;">On iOS 26+, save or share the .m4a clip → tap <strong>Use as Ringtone</strong> directly in the iOS Share Sheet.</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: QUOTA & BYOK KEY -->
+    <main id="page-settings" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Active AI Quota</span>
+          <span id="settingsModeBadge" class="muted">—</span>
+        </div>
+        <div id="settingsBalanceText" style="font-size: 20px; font-weight: 700; margin-bottom: 6px;">—</div>
+        <div class="muted">Upload-only personal themes cost 0 credits. Managed AI themes use starter/StoreKit credits unless BYOK is active.</div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="card-title"><span>Bring Your Own Gemini API Key (BYOK)</span></div>
+        <div class="muted">
+          Use your own Google AI Studio quota with zero managed credits deducted. Your key stays in this device's browser storage and is forwarded ephemerally per request (never saved on the server).
+        </div>
+        <input id="byokKeyInput" type="password" placeholder="Paste Gemini API key (AIza…)" autocomplete="off" />
+        <div class="row">
+          <button type="button" id="saveKeyBtn" class="btn btn-primary btn-sm">Save &amp; Verify Key</button>
+          <button type="button" id="clearKeyBtn" class="btn btn-secondary btn-sm">Remove Key</button>
+        </div>
+        <div id="verifyKeyMsg" class="muted"></div>
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color: var(--accent-2); font-size: 13px; text-decoration: none;">
+          Get a Gemini API key in Google AI Studio ↗
+        </a>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>Install as iPhone App (No Mac Needed)</span></div>
+        <div class="muted">
+          In Safari on your iPhone, tap the <strong>Share</strong> button at the bottom and choose <strong>Add to Home Screen</strong>. Theme Studio will launch full-screen like a native app.
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bottom iOS-style Tab Bar -->
+  <nav class="tabbar">
+    <button type="button" class="tab-btn active" data-page="create">
+      <span class="tab-icon">✨</span><span>Create</span>
+    </button>
+    <button type="button" class="tab-btn" data-page="preview">
+      <span class="tab-icon">📱</span><span>Preview</span>
+    </button>
+    <button type="button" class="tab-btn" data-page="settings">
+      <span class="tab-icon">🔑</span><span>Quota &amp; Key</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const STORAGE_UID = "themestudio_uid_v1";
+    const STORAGE_KEY = "themestudio_byok_gemini_key_v1";
+
+    function getUserId() {
+      let uid = localStorage.getItem(STORAGE_UID);
+      if (!uid) {
+        uid = "pwa_" + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+        localStorage.setItem(STORAGE_UID, uid);
+      }
+      return uid;
+    }
+
+    function getByokKey() {
+      return (localStorage.getItem(STORAGE_KEY) || "").trim();
+    }
+
+    function authHeaders(extra = {}) {
+      const h = { "X-User-ID": getUserId(), ...extra };
+      const key = getByokKey();
+      if (key) h["X-Gemini-API-Key"] = key;
+      return h;
+    }
+
+    let currentTheme = null;
+    let previewScreen = "lock";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function switchPage(page) {
+      ["create", "preview", "settings"].forEach((p) => {
+        document.getElementById(`page-${p}`).classList.toggle("hidden", p !== page);
+      });
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.page === page);
+      });
+      if (page === "settings") refreshQuota();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.addEventListener("click", () => switchPage(b.dataset.page));
+    });
+    document.getElementById("quotaPill").addEventListener("click", () => switchPage("settings"));
+
+    // Wire per-slot toggles
+    function wireSlot(selectId, uploadId, hintId) {
+      document.getElementById(selectId).addEventListener("change", (e) => {
+        const isUp = e.target.value === "upload";
+        document.getElementById(uploadId).classList.toggle("hidden", !isUp);
+        document.getElementById(hintId).classList.toggle("hidden", isUp);
+        updatePrivacyNotice();
+      });
+    }
+    wireSlot("lockMode", "lockUploadBox", "lockAiHint");
+    wireSlot("homeMode", "homeUploadBox", "homeAiHint");
+    wireSlot("iconMode", "iconUploadBox", "iconAiHint");
+    wireSlot("audioMode", "audioUploadBox", "audioAiHint");
+
+    function updatePrivacyNotice() {
+      const hasUp =
+        document.getElementById("lockMode").value === "upload" ||
+        document.getElementById("homeMode").value === "upload" ||
+        document.getElementById("iconMode").value === "upload" ||
+        document.getElementById("audioMode").value === "upload";
+      document.getElementById("uploadPrivacyNotice").classList.toggle("hidden", !hasUp);
+    }
+
+    document.querySelectorAll(".chip").forEach((c) => {
+      c.addEventListener("click", () => {
+        document.getElementById("promptInput").value = c.dataset.prompt;
+      });
+    });
+
+    document.getElementById("trimStart").addEventListener("input", (e) => {
+      document.getElementById("trimStartVal").textContent = `${parseFloat(e.target.value).toFixed(1)}s`;
+    });
+    document.getElementById("trimDur").addEventListener("input", (e) => {
+      document.getElementById("trimDurVal").textContent = `${parseFloat(e.target.value).toFixed(1)}s`;
+    });
+
+    async function refreshHealthAndQuota() {
+      try {
+        const h = await fetch("/health").then((r) => r.json());
+        document.getElementById("aiModeLabel").textContent =
+          h.ai_mode === "gemini_live" ? "Gemini + Lyria Live" : "Local Studio Mode (Add BYOK key for live Gemini)";
+      } catch {}
+      await refreshQuota();
+    }
+
+    async function refreshQuota() {
+      try {
+        const q = await fetch("/api/v1/account/quota", { headers: authHeaders() }).then((r) => r.json());
+        const dot = document.getElementById("quotaDot");
+        const pill = document.getElementById("quotaText");
+        if (q.byok_configured) {
+          dot.style.background = "var(--ok)";
+          pill.textContent = "BYOK Active";
+          document.getElementById("settingsModeBadge").textContent = "BYOK Mode";
+          document.getElementById("settingsBalanceText").textContent = "Using Your Google AI Studio Quota";
+        } else {
+          dot.style.background = q.credits_remaining > 0 ? "var(--accent)" : "var(--danger)";
+          pill.textContent = `${q.credits_remaining} Credits`;
+          document.getElementById("settingsModeBadge").textContent = "Managed Credits";
+          document.getElementById("settingsBalanceText").textContent = `${q.credits_remaining} managed credits remaining`;
+        }
+      } catch {
+        document.getElementById("quotaText").textContent = "Offline";
+      }
+    }
+
+    document.getElementById("byokKeyInput").value = getByokKey();
+
+    document.getElementById("saveKeyBtn").addEventListener("click", async () => {
+      const key = document.getElementById("byokKeyInput").value.trim();
+      if (!key) return;
+      localStorage.setItem(STORAGE_KEY, key);
+      const msg = document.getElementById("verifyKeyMsg");
+      msg.textContent = "Verifying key with Google AI Studio…";
+      try {
+        const res = await fetch("/api/v1/account/verify-key", {
+          method: "POST",
+          headers: authHeaders(),
+        }).then((r) => r.json());
+        msg.textContent = res.message || (res.valid ? "Key verified!" : "Key could not be verified.");
+        showToast(res.valid ? "BYOK Gemini key connected!" : "Saved key (verification warning)");
+      } catch {
+        msg.textContent = "Saved locally on this device.";
+      }
+      await refreshQuota();
+    });
+
+    document.getElementById("clearKeyBtn").addEventListener("click", async () => {
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("byokKeyInput").value = "";
+      document.getElementById("verifyKeyMsg").textContent = "Removed from this device.";
+      showToast("BYOK key removed");
+      await refreshQuota();
+    });
+
+    // Generate / Build Theme against real FastAPI backend
+    document.getElementById("createBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("createBtn");
+      const prompt = document.getElementById("promptInput").value.trim();
+      const fd = new FormData();
+      if (prompt) fd.append("prompt", prompt);
+      fd.append("sync", "true");
+
+      let hasFiles = false;
+      const lockFile = document.getElementById("lockMode").value === "upload" ? document.getElementById("lockFile").files[0] : null;
+      const homeFile = document.getElementById("homeMode").value === "upload" ? document.getElementById("homeFile").files[0] : null;
+      const iconFile = document.getElementById("iconMode").value === "upload" ? document.getElementById("iconFile").files[0] : null;
+      const audioFile = document.getElementById("audioMode").value === "upload" ? document.getElementById("audioFile").files[0] : null;
+
+      if (lockFile) { fd.append("lock_screen_file", lockFile); hasFiles = true; }
+      if (homeFile) { fd.append("home_screen_file", homeFile); hasFiles = true; }
+      if (iconFile) { fd.append("icon_texture_file", iconFile); hasFiles = true; }
+      if (audioFile) {
+        fd.append("audio_file", audioFile);
+        fd.append("audio_trim_start", document.getElementById("trimStart").value);
+        fd.append("audio_trim_duration", document.getElementById("trimDur").value);
+        hasFiles = true;
+      }
+
+      if (!prompt && !hasFiles) {
+        showToast("Enter a prompt or upload a photo/audio file first");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Designing Wallpapers, Icons & Ringtone…";
+      try {
+        const resp = await fetch("/api/v1/themes", {
+          method: "POST",
+          headers: authHeaders(),
+          body: fd,
+        });
+        if (resp.status === 402) {
+          showToast("Out of managed credits — add your BYOK Gemini key!");
+          switchPage("settings");
+          return;
+        }
+        if (!resp.ok) {
+          const err = await resp.text();
+          throw new Error(err || "Theme build failed");
+        }
+        currentTheme = await resp.json();
+        renderThemePreview();
+        await refreshQuota();
+        switchPage("preview");
+        showToast("Theme ready to install on your iPhone!");
+      } catch (e) {
+        showToast(e.message || "Error creating theme");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Theme";
+      }
+    });
+
+    function renderThemePreview() {
+      if (!currentTheme) return;
+      document.getElementById("noThemeState").classList.add("hidden");
+      document.getElementById("themeResultArea").classList.remove("hidden");
+
+      const m = currentTheme;
+      const cacheBust = `?t=${Date.now()}`;
+      document.getElementById("previewTitle").textContent = m.title;
+      document.getElementById("previewMeta").textContent =
+        `${m.billing_mode.toUpperCase()} · ${m.contains_user_media ? "Private Personal Theme" : "AI Generated"}`;
+
+      const wpUrl = previewScreen === "lock" ? m.slots.lock_screen.asset_url : m.slots.home_screen.asset_url;
+      document.getElementById("previewWallpaper").src = wpUrl + cacheBust;
+
+      document.getElementById("previewLockOverlay").classList.toggle("hidden", previewScreen !== "lock");
+      document.getElementById("previewHomeOverlay").classList.toggle("hidden", previewScreen !== "home");
+      document.getElementById("previewLockOverlay").style.color =
+        m.slots.lock_screen.clock_contrast === "light" ? "#FFFFFF" : "#111827";
+
+      const p = m.palette;
+      const widget = document.getElementById("previewWidget");
+      widget.style.backgroundColor = p.surface + "CC";
+      widget.style.color = p.text_on_surface;
+      document.getElementById("previewWidgetTitle").textContent = m.title;
+      document.getElementById("previewWidgetTitle").style.color = p.accent;
+
+      document.getElementById("previewIconsGrid").innerHTML = (m.slots.icon_pack.icons || [])
+        .slice(0, 12)
+        .map((ic) => `<div class="icon-item"><img src="${ic.asset_url}${cacheBust}" alt="${ic.display_name}" /><span>${ic.display_name}</span></div>`)
+        .join("");
+
+      const swatches = [
+        { k: "Surface", v: p.surface },
+        { k: "Primary", v: p.primary },
+        { k: "Accent", v: p.accent },
+        { k: "Text", v: p.text_on_surface },
+      ];
+      document.getElementById("paletteSwatches").innerHTML = swatches
+        .map((s) => `<div class="swatch"><span class="swatch-dot" style="background:${s.v}"></span><span>${s.k}</span></div>`)
+        .join("");
+
+      document.getElementById("installProfileLink").href = m.slots.icon_pack.profile_url;
+      document.getElementById("ringtoneDurLabel").textContent = m.slots.ringtone.duration_sec
+        ? `${m.slots.ringtone.duration_sec}s`
+        : "";
+      document.getElementById("ringtoneAudio").src = (m.slots.ringtone.ringtone_url || "") + cacheBust;
+    }
+
+    document.getElementById("segLock").addEventListener("click", () => {
+      previewScreen = "lock";
+      document.getElementById("segLock").classList.add("active");
+      document.getElementById("segHome").classList.remove("active");
+      renderThemePreview();
+    });
+    document.getElementById("segHome").addEventListener("click", () => {
+      previewScreen = "home";
+      document.getElementById("segHome").classList.add("active");
+      document.getElementById("segLock").classList.remove("active");
+      renderThemePreview();
+    });
+
+    async function shareOrDownload(url, filename, mime) {
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const file = new File([blob], filename, { type: mime || blob.type });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        a.click();
+      } catch {
+        window.open(url, "_blank");
+      }
+    }
+
+    document.getElementById("saveLockBtn").addEventListener("click", () => {
+      if (currentTheme) shareOrDownload(currentTheme.slots.lock_screen.asset_url, `${currentTheme.theme_id}_lock.png`, "image/png");
+    });
+    document.getElementById("saveHomeBtn").addEventListener("click", () => {
+      if (currentTheme) shareOrDownload(currentTheme.slots.home_screen.asset_url, `${currentTheme.theme_id}_home.png`, "image/png");
+    });
+    document.getElementById("shareRingtoneBtn").addEventListener("click", () => {
+      if (currentTheme?.slots?.ringtone?.ringtone_url) {
+        shareOrDownload(currentTheme.slots.ringtone.ringtone_url, `${currentTheme.theme_id}_ringtone.m4a`, "audio/mp4");
+      }
+    });
+
+    document.getElementById("regenRingtoneBtn").addEventListener("click", async () => {
+      if (!currentTheme) return;
+      const btn = document.getElementById("regenRingtoneBtn");
+      btn.disabled = true;
+      btn.textContent = "Regenerating…";
+      try {
+        const resp = await fetch(`/api/v1/themes/${currentTheme.theme_id}/slots/ringtone/regenerate`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ use_search_grounding: true }),
+        });
+        if (resp.status === 402) {
+          showToast("Out of credits — add your BYOK Gemini key in Settings");
+          switchPage("settings");
+          return;
+        }
+        if (resp.ok) {
+          currentTheme = await resp.json();
+          renderThemePreview();
+          await refreshQuota();
+          showToast("Generated fresh ringtone!");
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Regenerate Tone";
+      }
+    });
+
+    refreshHealthAndQuota();
+  </script>
+</body>
+</html>

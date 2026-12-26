@@ -1,0 +1,135 @@
+name: Build iOS App in the Cloud (No Mac Needed)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "unsigned_ipa (Free Apple ID via Sideloadly/AltStore) or testflight (Paid Apple Developer Account)"
+        required: true
+        default: "unsigned_ipa"
+        type: choice
+        options:
+          - unsigned_ipa
+          - testflight
+      bundle_id:
+        description: "Optional custom Bundle ID (e.g. com.yourname.themestudio)"
+        required: false
+        default: "com.themestudio.app"
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-build.yml"
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: |
+          if [ -n "${{ github.event.inputs.bundle_id }}" ] && [ "${{ github.event.inputs.bundle_id }}" != "com.themestudio.app" ]; then
+            sed -i '' "s/com.themestudio.app/${{ github.event.inputs.bundle_id }}/g" project.yml
+          fi
+          xcodegen generate
+
+      - name: Build unsigned IPA (for Sideloadly / AltStore on Windows/Linux)
+        if: ${{ github.event.inputs.build_mode != 'testflight' }}
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project ThemeStudio.xcodeproj \
+            -scheme ThemeStudio \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+          mkdir -p build/ipa/Payload
+          cp -R build/Build/Products/Release-iphoneos/ThemeStudio.app build/ipa/Payload/
+          cd build/ipa
+          zip -qry ThemeStudio-unsigned.ipa Payload
+
+      - name: Upload unsigned IPA artifact
+        if: ${{ github.event.inputs.build_mode != 'testflight' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ThemeStudio-unsigned-ipa
+          path: ios/build/ipa/ThemeStudio-unsigned.ipa
+          retention-days: 14
+
+      - name: Import Apple signing certificate & provisioning profile (TestFlight mode)
+        if: ${{ github.event.inputs.build_mode == 'testflight' }}
+        env:
+          APPLE_CERT_BASE64: ${{ secrets.APPLE_CERT_BASE64 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          if [ -z "$APPLE_CERT_BASE64" ] || [ -z "$APPLE_PROVISIONING_PROFILE_BASE64" ]; then
+            echo "Error: Set APPLE_CERT_BASE64, APPLE_CERT_PASSWORD, APPLE_PROVISIONING_PROFILE_BASE64, APPLE_TEAM_ID, and ASC_API_* secrets to build for TestFlight."
+            exit 1
+          fi
+          KEYCHAIN_PATH=$RUNNER_TEMP/build.keychain-db
+          security create-keychain -p "temp_pass" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "temp_pass" "$KEYCHAIN_PATH"
+
+          echo "$APPLE_CERT_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$APPLE_PROVISIONING_PROFILE_BASE64" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+
+      - name: Archive, Export & Upload to TestFlight
+        if: ${{ github.event.inputs.build_mode == 'testflight' }}
+        working-directory: ios
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_BASE64 }}
+        run: |
+          xcodebuild archive \
+            -project ThemeStudio.xcodeproj \
+            -scheme ThemeStudio \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath build/ThemeStudio.xcarchive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID"
+
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath build/ThemeStudio.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export
+
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_API_KEY_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8
+
+          xcrun altool --upload-app \
+            -f build/export/ThemeStudio.ipa \
+            -t ios \
+            --apiKey "$ASC_API_KEY_ID" \
+            --apiIssuer "$ASC_API_ISSUER_ID"
