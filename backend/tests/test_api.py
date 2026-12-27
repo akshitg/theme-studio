@@ -79,14 +79,16 @@ def test_prompt_only_theme_generation(client: TestClient) -> None:
     img = Image.open(io.BytesIO(lock_resp.content))
     assert img.size == (1290, 2796)
 
-    # Verify .mobileconfig is valid Apple XML plist with 16 Web Clips
+    # Verify .mobileconfig is valid Apple XML plist with 16 Web Clips & fixed PayloadIdentifier for in-place replacement
     profile_resp = client.get(f"/api/v1/themes/{theme_id}/profile.mobileconfig")
     assert profile_resp.status_code == 200
     assert "application/x-apple-aspen-config" in profile_resp.headers["content-type"]
     plist = plistlib.loads(profile_resp.content)
     assert plist["PayloadType"] == "Configuration"
+    assert plist["PayloadIdentifier"] == "com.themestudio.active-icon-pack"
     assert len(plist["PayloadContent"]) == 16
     assert plist["PayloadContent"][0]["PayloadType"] == "com.apple.webClip.managed"
+    assert plist["PayloadContent"][0]["PayloadIdentifier"] == "com.themestudio.webclip.com.apple.mobilephone"
     assert len(plist["PayloadContent"][0]["Icon"]) > 100
 
 

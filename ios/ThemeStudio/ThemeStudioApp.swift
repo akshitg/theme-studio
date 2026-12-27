@@ -31,6 +31,11 @@ struct ThemeStudioApp: App {
                 }
             }
             .tint(.orange)
+            .onOpenURL { url in
+                if url.scheme == "themestudio", url.host == "wallpaper-done" {
+                    NotificationCenter.default.post(name: .themeStudioWallpaperApplied, object: nil)
+                }
+            }
         }
     }
 }

@@ -24,6 +24,11 @@ targets:
       properties:
         CFBundleDisplayName: Theme Studio
         UILaunchScreen: {}
+        CFBundleURLTypes:
+          - CFBundleTypeRole: Editor
+            CFBundleURLName: com.themestudio.app
+            CFBundleURLSchemes:
+              - themestudio
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSPhotoLibraryAddUsageDescription: "Save your custom Lock Screen and Home Screen wallpapers to Photos."

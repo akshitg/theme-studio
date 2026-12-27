@@ -1,11 +1,16 @@
+import CryptoKit
 import Foundation
 import Network
 import UIKit
 
 /// Generates an Apple Configuration Profile (.mobileconfig) locally on-device and serves it
-/// momentarily over 127.0.0.1 so Safari prompts iOS Settings to install the icon pack in one batch.
+/// momentarily over 127.0.0.1 so Safari prompts iOS Settings to install or update the icon pack in one batch.
+///
+/// Uses a fixed top-level `PayloadIdentifier` (`com.themestudio.active-icon-pack`) and deterministic
+/// per-app Web Clip UUIDs so switching themes replaces the previous 16 icons in place instead of duplicating them.
 @MainActor
 final class MobileConfigInstaller {
+    static let activeProfileIdentifier = "com.themestudio.active-icon-pack"
     private var listener: NWListener?
 
     func buildProfileData(manifest: ThemeManifest, themeDir: URL) throws -> Data {
@@ -16,6 +21,7 @@ final class MobileConfigInstaller {
             let iconURL = themeDir.appendingPathComponent(filename)
             guard let iconBytes = try? Data(contentsOf: iconURL) else { continue }
 
+            let clipIdentifier = "com.themestudio.webclip.\(icon.appID)"
             payloads.append([
                 "FullScreen": false,
                 "Icon": iconBytes,
@@ -24,10 +30,10 @@ final class MobileConfigInstaller {
                 "Label": icon.displayName,
                 "PayloadDescription": "Custom \(manifest.title) icon for \(icon.displayName)",
                 "PayloadDisplayName": "\(icon.displayName) (\(manifest.title))",
-                "PayloadIdentifier": "com.themestudio.webclip.\(manifest.themeID).\(icon.appID)",
+                "PayloadIdentifier": clipIdentifier,
                 "PayloadOrganization": "Theme Studio",
                 "PayloadType": "com.apple.webClip.managed",
-                "PayloadUUID": UUID().uuidString,
+                "PayloadUUID": Self.deterministicUUID(for: clipIdentifier),
                 "PayloadVersion": 1,
                 "Precomposed": true,
                 "TargetApplicationBundleIdentifier": icon.appID,
@@ -37,13 +43,13 @@ final class MobileConfigInstaller {
 
         let profile: [String: Any] = [
             "PayloadContent": payloads,
-            "PayloadDescription": "Installs the '\(manifest.title)' Home Screen icon pack (\(payloads.count) icons).",
-            "PayloadDisplayName": "\(manifest.title) Icon Pack",
-            "PayloadIdentifier": "com.themestudio.profile.\(manifest.themeID)",
+            "PayloadDescription": "Installs or updates your active Theme Studio icon pack to '\(manifest.title)' (\(payloads.count) icons, replaces previous Theme Studio icons in place).",
+            "PayloadDisplayName": "Theme Studio Icons — \(manifest.title)",
+            "PayloadIdentifier": Self.activeProfileIdentifier,
             "PayloadOrganization": "Theme Studio",
             "PayloadRemovalDisallowed": false,
             "PayloadType": "Configuration",
-            "PayloadUUID": UUID().uuidString,
+            "PayloadUUID": Self.deterministicUUID(for: Self.activeProfileIdentifier),
             "PayloadVersion": 1,
         ]
         return try PropertyListSerialization.data(fromPropertyList: profile, format: .xml, options: 0)
@@ -57,7 +63,22 @@ final class MobileConfigInstaller {
         }
 
         let profileData = try buildProfileData(manifest: manifest, themeDir: themeDir)
-        startLoopbackServer(serving: profileData, filename: "\(manifest.themeID)_icons.mobileconfig")
+        startLoopbackServer(serving: profileData, filename: "themestudio_active_icons.mobileconfig")
+    }
+
+    /// Deterministic RFC-4122-formatted UUID derived from a stable identifier string.
+    private static func deterministicUUID(for identifier: String) -> String {
+        let digest = Array(SHA256.hash(data: Data(identifier.utf8)))
+        var bytes = Array(digest.prefix(16))
+        bytes[6] = (bytes[6] & 0x0F) | 0x50
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        let uuid = uuid_t(
+            bytes[0], bytes[1], bytes[2], bytes[3],
+            bytes[4], bytes[5], bytes[6], bytes[7],
+            bytes[8], bytes[9], bytes[10], bytes[11],
+            bytes[12], bytes[13], bytes[14], bytes[15]
+        )
+        return UUID(uuid: uuid).uuidString
     }
 
     private func startLoopbackServer(serving data: Data, filename: String) {

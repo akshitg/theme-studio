@@ -10,6 +10,7 @@ struct ThemePreviewView: View {
     @State private var isPlayingRingtone = false
     @State private var toastMessage: String?
     @State private var isRegenerating = false
+    @State private var showApplyStepper = false
 
     private let profileInstaller = MobileConfigInstaller()
 
@@ -46,6 +47,21 @@ struct ThemePreviewView: View {
         }
         .navigationTitle(manifest.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $showApplyStepper) {
+            ApplyThemeStepperView(
+                manifest: manifest,
+                themeDir: themeDir,
+                onSaveWallpapersFallback: { await saveWallpapers() },
+                onInstallIcons: {
+                    do {
+                        try profileInstaller.installIconPack(manifest: manifest, themeDir: themeDir)
+                        showToast("Opening Settings profile installer…")
+                    } catch {
+                        showToast(error.localizedDescription)
+                    }
+                }
+            )
+        }
         .overlay(alignment: .bottom) {
             if let toastMessage {
                 Text(toastMessage)
@@ -168,14 +184,25 @@ struct ThemePreviewView: View {
 
     private var applyActionsSection: some View {
         VStack(spacing: 10) {
-            // 1. Save Wallpapers
+            // Primary Guided Flow (1-tap Shortcut wallpapers, iOS 26 ringtone, in-place icons, auto widgets)
+            Button {
+                showApplyStepper = true
+            } label: {
+                Label("Apply Full Theme (Guided 1-2-3)", systemImage: "wand.and.stars")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.borderedProminent)
+
+            // 1. Save Wallpapers to Photos directly
             Button {
                 Task { await saveWallpapers() }
             } label: {
                 Label("Save Lock & Home Wallpapers to Photos", systemImage: "photo.badge.arrow.down")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.bordered)
 
             // 2. Install Icon Pack (.mobileconfig)
             Button {
