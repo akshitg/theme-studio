@@ -92,3 +92,25 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.themestudio.shared
+
+  ThemeStudioTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: ThemeStudioTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.themestudio.app.tests
+    dependencies:
+      - target: ThemeStudio
+
+schemes:
+  ThemeStudio:
+    build:
+      targets:
+        ThemeStudio: all
+        ThemeStudioTests: [test]
+    test:
+      targets:
+        - ThemeStudioTests
+

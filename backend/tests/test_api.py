@@ -281,3 +281,19 @@ def test_pwa_routes_and_dynamic_https_urls(tmp_path: Path) -> None:
     assert body["slots"]["ringtone"]["ringtone_url"].startswith("https://themestudio.example.app/api/v1/themes/")
 
 
+def test_regenerate_404_refunds_credit_and_blocks_path_traversal(client: TestClient) -> None:
+    headers = {"X-User-ID": "refund_tester"}
+    before = client.get("/api/v1/account/quota", headers=headers).json()["credits_remaining"]
+
+    missing = client.post("/api/v1/themes/thm_does_not_exist/slots/ringtone/regenerate", headers=headers)
+    assert missing.status_code == 404
+
+    after = client.get("/api/v1/account/quota", headers=headers).json()["credits_remaining"]
+    assert after == before
+
+    # Attempt path traversal on asset download
+    traversal = client.get("/api/v1/themes/thm_does_not_exist/assets/..%2F_credits.json")
+    assert traversal.status_code == 404
+
+
+
